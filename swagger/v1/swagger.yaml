@@ -1,0 +1,884 @@
+---
+openapi: 3.0.1
+info:
+  title: API V1
+  version: v1
+paths:
+  "/bmi/calculate":
+    get:
+      summary: Calculate BMI for a patient
+      tags:
+      - BMI
+      parameters:
+      - name: patient_id
+        in: query
+        required: true
+        description: Patient ID
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: BMI calculated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  category:
+                    type: string
+                    example: Normal weight
+                  bmi:
+                    type: number
+                    example: 23.15
+                  height:
+                    type: number
+                  weight:
+                    type: number
+        '404':
+          description: patient not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: Patient not found
+        '400':
+          description: bad request - missing height or weight
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: Height and weight are required
+  "/bmr/calculate":
+    post:
+      summary: Calculate BMR and create a record
+      tags:
+      - BMR Records
+      parameters:
+      - name: patient_id
+        in: query
+        required: true
+        description: Patient ID
+        schema:
+          type: integer
+      - name: formula
+        in: query
+        required: true
+        description: Formula for calculation (mifflin or harris_benedict)
+        schema:
+          type: string
+      responses:
+        '200':
+          description: BMR successfully calculated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  value:
+                    type: number
+                    format: float
+                  formula:
+                    type: string
+                  patient_id:
+                    type: integer
+                  created_at:
+                    type: string
+                    format: date-time
+                required:
+                - id
+                - value
+                - formula
+                - patient_id
+                - created_at
+        '400':
+          description: Invalid parameters
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: Patient not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+  "/bmr/history":
+    get:
+      summary: Get BMR calculation history for a patient
+      tags:
+      - BMR Records
+      parameters:
+      - name: patient_id
+        in: query
+        required: true
+        description: Patient ID
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        description: Number of records (default 10)
+        schema:
+          type: integer
+      - name: offset
+        in: query
+        required: false
+        description: Offset (default 0)
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: History retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    value:
+                      type: number
+                      format: float
+                    formula:
+                      type: string
+                    patient_id:
+                      type: integer
+                    created_at:
+                      type: string
+                      format: date-time
+                  required:
+                  - id
+                  - value
+                  - formula
+                  - patient_id
+                  - created_at
+        '404':
+          description: Patient not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+  "/doctors":
+    get:
+      summary: List all doctors
+      tags:
+      - Doctors
+      responses:
+        '200':
+          description: doctors found
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    first_name:
+                      type: string
+                    last_name:
+                      type: string
+                    middle_name:
+                      type: string
+                      nullable: true
+                    created_at:
+                      type: string
+                      format: date-time
+                    updated_at:
+                      type: string
+                      format: date-time
+                    patients:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          first_name:
+                            type: string
+                          last_name:
+                            type: string
+                          middle_name:
+                            type: string
+                            nullable: true
+                          birthday:
+                            type: string
+                            format: date
+                          gender:
+                            type: string
+                          height:
+                            type: number
+                            nullable: true
+                          weight:
+                            type: number
+                            nullable: true
+    post:
+      summary: Create a doctor
+      tags:
+      - Doctors
+      parameters: []
+      responses:
+        '201':
+          description: doctor created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  first_name:
+                    type: string
+                  last_name:
+                    type: string
+                  middle_name:
+                    type: string
+                    nullable: true
+                  created_at:
+                    type: string
+                    format: date-time
+                  updated_at:
+                    type: string
+                    format: date-time
+        '422':
+          description: invalid request
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                doctor:
+                  type: object
+                  properties:
+                    first_name:
+                      type: string
+                    last_name:
+                      type: string
+                    middle_name:
+                      type: string
+                  required:
+                  - first_name
+                  - last_name
+              required:
+              - doctor
+  "/doctors/{id}":
+    parameters:
+    - name: id
+      in: path
+      description: Doctor ID
+      required: true
+      schema:
+        type: integer
+    get:
+      summary: Retrieve a doctor
+      tags:
+      - Doctors
+      responses:
+        '200':
+          description: doctor found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  first_name:
+                    type: string
+                  last_name:
+                    type: string
+                  middle_name:
+                    type: string
+                    nullable: true
+                  created_at:
+                    type: string
+                    format: date-time
+                  updated_at:
+                    type: string
+                    format: date-time
+                  patients:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        first_name:
+                          type: string
+                        last_name:
+                          type: string
+                        middle_name:
+                          type: string
+                          nullable: true
+                        birthday:
+                          type: string
+                          format: date
+                        gender:
+                          type: string
+                        height:
+                          type: number
+                          nullable: true
+                        weight:
+                          type: number
+                          nullable: true
+        '404':
+          description: doctor not found
+    patch:
+      summary: Update a doctor
+      tags:
+      - Doctors
+      parameters: []
+      responses:
+        '200':
+          description: doctor updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  first_name:
+                    type: string
+                  last_name:
+                    type: string
+                  middle_name:
+                    type: string
+                    nullable: true
+                  created_at:
+                    type: string
+                    format: date-time
+                  updated_at:
+                    type: string
+                    format: date-time
+        '422':
+          description: invalid request
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                doctor:
+                  type: object
+                  properties:
+                    first_name:
+                      type: string
+                    last_name:
+                      type: string
+                    middle_name:
+                      type: string
+    delete:
+      summary: Delete a doctor
+      tags:
+      - Doctors
+      responses:
+        '204':
+          description: doctor deleted
+        '404':
+          description: doctor not found
+  "/doctors/paginate":
+    get:
+      summary: Get paginated doctors
+      tags:
+      - Doctors
+      parameters:
+      - name: limit
+        in: query
+        description: 'Number of results (default: 20)'
+        schema:
+          type: integer
+      - name: offset
+        in: query
+        description: 'Offset for pagination (default: 0)'
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: doctors found
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    first_name:
+                      type: string
+                    last_name:
+                      type: string
+                    middle_name:
+                      type: string
+                      nullable: true
+                    created_at:
+                      type: string
+                      format: date-time
+                    updated_at:
+                      type: string
+                      format: date-time
+                    patients:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          first_name:
+                            type: string
+                          last_name:
+                            type: string
+                          middle_name:
+                            type: string
+                            nullable: true
+                          birthday:
+                            type: string
+                            format: date
+                          gender:
+                            type: string
+                          height:
+                            type: number
+                            nullable: true
+                          weight:
+                            type: number
+                            nullable: true
+  "/patients":
+    get:
+      summary: List all patients
+      tags:
+      - Patients
+      responses:
+        '200':
+          description: patients found
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    first_name:
+                      type: string
+                    last_name:
+                      type: string
+                    middle_name:
+                      type: string
+                      nullable: true
+                    birthday:
+                      type: string
+                      format: date
+                    gender:
+                      type: string
+                    height:
+                      type: number
+                      nullable: true
+                    weight:
+                      type: number
+                      nullable: true
+                    created_at:
+                      type: string
+                      format: date-time
+                    updated_at:
+                      type: string
+                      format: date-time
+                    doctors:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          first_name:
+                            type: string
+                          last_name:
+                            type: string
+                          middle_name:
+                            type: string
+                            nullable: true
+    post:
+      summary: Create a patient
+      tags:
+      - Patients
+      parameters: []
+      responses:
+        '201':
+          description: patient created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  first_name:
+                    type: string
+                  last_name:
+                    type: string
+                  middle_name:
+                    type: string
+                    nullable: true
+                  birthday:
+                    type: string
+                    format: date
+                  gender:
+                    type: string
+                  height:
+                    type: number
+                    nullable: true
+                  weight:
+                    type: number
+                    nullable: true
+                  created_at:
+                    type: string
+                    format: date-time
+                  updated_at:
+                    type: string
+                    format: date-time
+                  doctors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        first_name:
+                          type: string
+                        last_name:
+                          type: string
+                        middle_name:
+                          type: string
+                          nullable: true
+        '422':
+          description: invalid request
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                patient:
+                  type: object
+                  properties:
+                    first_name:
+                      type: string
+                    last_name:
+                      type: string
+                    middle_name:
+                      type: string
+                    birthday:
+                      type: string
+                      format: date
+                    gender:
+                      type: string
+                      enum:
+                      - male
+                      - female
+                    height:
+                      type: number
+                    weight:
+                      type: number
+                    doctor_ids:
+                      type: array
+                      items:
+                        type: integer
+                      description: Array of doctor IDs
+                  required:
+                  - first_name
+                  - last_name
+                  - birthday
+                  - gender
+              required:
+              - patient
+  "/patients/{id}":
+    parameters:
+    - name: id
+      in: path
+      description: Patient ID
+      required: true
+      schema:
+        type: integer
+    get:
+      summary: Retrieve a patient
+      tags:
+      - Patients
+      responses:
+        '200':
+          description: patient found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  first_name:
+                    type: string
+                  last_name:
+                    type: string
+                  middle_name:
+                    type: string
+                    nullable: true
+                  birthday:
+                    type: string
+                    format: date
+                  gender:
+                    type: string
+                  height:
+                    type: number
+                    nullable: true
+                  weight:
+                    type: number
+                    nullable: true
+                  created_at:
+                    type: string
+                    format: date-time
+                  updated_at:
+                    type: string
+                    format: date-time
+                  doctors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        first_name:
+                          type: string
+                        last_name:
+                          type: string
+                        middle_name:
+                          type: string
+                          nullable: true
+        '404':
+          description: patient not found
+    patch:
+      summary: Update a patient
+      tags:
+      - Patients
+      parameters: []
+      responses:
+        '200':
+          description: patient updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  first_name:
+                    type: string
+                  last_name:
+                    type: string
+                  middle_name:
+                    type: string
+                    nullable: true
+                  birthday:
+                    type: string
+                    format: date
+                  gender:
+                    type: string
+                  height:
+                    type: number
+                    nullable: true
+                  weight:
+                    type: number
+                    nullable: true
+                  created_at:
+                    type: string
+                    format: date-time
+                  updated_at:
+                    type: string
+                    format: date-time
+                  doctors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        first_name:
+                          type: string
+                        last_name:
+                          type: string
+                        middle_name:
+                          type: string
+                          nullable: true
+        '422':
+          description: invalid request
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                patient:
+                  type: object
+                  properties:
+                    first_name:
+                      type: string
+                    last_name:
+                      type: string
+                    middle_name:
+                      type: string
+                    birthday:
+                      type: string
+                      format: date
+                    gender:
+                      type: string
+                      enum:
+                      - male
+                      - female
+                    height:
+                      type: number
+                    weight:
+                      type: number
+                    doctor_ids:
+                      type: array
+                      items:
+                        type: integer
+                      description: Array of doctor IDs to replace existing doctors
+    delete:
+      summary: Delete a patient
+      tags:
+      - Patients
+      responses:
+        '204':
+          description: patient deleted
+        '404':
+          description: patient not found
+  "/patients/search":
+    get:
+      summary: Search patients
+      tags:
+      - Patients
+      parameters:
+      - name: full_name
+        in: query
+        description: Full name of patient (partial match)
+        schema:
+          type: string
+      - name: gender
+        in: query
+        type: string
+        schema:
+          type: string
+          enum:
+          - male
+          - female
+      - name: start_age
+        in: query
+        description: Minimum age
+        schema:
+          type: integer
+      - name: end_age
+        in: query
+        description: Maximum age
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        description: 'Number of results (default: 20)'
+        schema:
+          type: integer
+      - name: offset
+        in: query
+        description: 'Offset for pagination (default: 0)'
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: patients found with multiple filters
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    first_name:
+                      type: string
+                    last_name:
+                      type: string
+                    middle_name:
+                      type: string
+                      nullable: true
+                    birthday:
+                      type: string
+                      format: date
+                    gender:
+                      type: string
+                    height:
+                      type: number
+                      nullable: true
+                    weight:
+                      type: number
+                      nullable: true
+                    created_at:
+                      type: string
+                      format: date-time
+                    updated_at:
+                      type: string
+                      format: date-time
+                    doctors:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          first_name:
+                            type: string
+                          last_name:
+                            type: string
+                          middle_name:
+                            type: string
+                            nullable: true
+servers:
+- url: http://{defaultHost}
+  variables:
+    defaultHost:
+      default: localhost:3000

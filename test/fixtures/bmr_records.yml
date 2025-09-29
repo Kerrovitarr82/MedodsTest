@@ -1,0 +1,11 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  patient: one
+  value: 9.99
+  formula: MyString
+
+two:
+  patient: two
+  value: 9.99
+  formula: MyString

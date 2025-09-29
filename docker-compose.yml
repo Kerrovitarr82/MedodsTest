@@ -1,0 +1,35 @@
+services:
+  db:
+    image: postgres
+    env_file: .env
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB_DEV}
+    ports:
+      - "${POSTGRES_PORT}:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+  web:
+    build: .
+    depends_on:
+      - db
+    env_file: .env
+    environment:
+      DATABASE_HOST: db
+      DATABASE_USERNAME: ${POSTGRES_USER}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
+      DATABASE_NAME: ${POSTGRES_DB_DEV}
+      RAILS_ENV: ${RAILS_ENV}
+      PORT: ${PORT}
+    ports:
+      - "${PORT}:${PORT}"
+    volumes:
+      - .:/app
+      - bundle_cache:/usr/local/bundle
+    command: bash -c "bundle exec rails db:create db:migrate && bundle exec rails rswag:specs:swaggerize && rails server -b 0.0.0.0 -p ${PORT}"
+
+volumes:
+  db_data:
+  bundle_cache:
